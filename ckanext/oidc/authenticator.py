@@ -64,10 +64,24 @@ class OIDCAuthenticator:
             return None
 
         if user:
+            self._mark_oidc_user(user)
             self._process_group_memberships(user, groups)
             self._update_sysadmin_status(user, groups)
 
         return user
+
+    def _mark_oidc_user(self, user: model.User) -> None:
+        """Persist the OIDC-managed marker without replacing other plugin data."""
+        plugin_extras = dict(user.plugin_extras or {})
+        oidc_extras = dict(plugin_extras.get('ckanext_oidc') or {})
+        if oidc_extras.get('managed') is True:
+            return
+
+        oidc_extras['managed'] = True
+        plugin_extras['ckanext_oidc'] = oidc_extras
+        user.plugin_extras = plugin_extras
+        model.Session.add(user)
+        model.Session.commit()
 
     def login_user(self, user: model.User) -> None:
         """

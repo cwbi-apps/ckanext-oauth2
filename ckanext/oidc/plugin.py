@@ -1,14 +1,16 @@
 import ckan.plugins as plugins
 import ckan.plugins.toolkit as toolkit
+import ckan.model as model
 import logging
 from typing import Optional
 from flask import Response, session as flask_session
 from werkzeug.utils import redirect
 
-from ckan.common import logout_user, current_user
+from ckan.common import _, logout_user, current_user
 
 from .utils import (
     is_oidc_enabled,
+    is_oidc_user,
     validate_oidc_config,
     get_oidc_config,
 )
@@ -22,6 +24,7 @@ class OidcPlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.ITemplateHelpers)
     plugins.implements(plugins.IBlueprint)
     plugins.implements(plugins.IAuthenticator, inherit=True)
+    plugins.implements(plugins.IActions)
 
     def update_config(self, config_):
         toolkit.add_template_directory(config_, "templates")
@@ -42,11 +45,37 @@ class OidcPlugin(plugins.SingletonPlugin):
     def get_helpers(self):
         return {
             'oidc_is_enabled': is_oidc_enabled,
+            'oidc_is_user': self.is_oidc_user,
             'oidc_get_config': get_oidc_config,
             'oidc_button_text': lambda: get_oidc_config('button_text', 'Login with SSO'),
             'oidc_button_position': lambda: get_oidc_config('button_position', 'top'),
             'oidc_allow_local_login': lambda: toolkit.asbool(get_oidc_config('allow_local_login', True)),
         }
+
+    @staticmethod
+    def is_oidc_user(user_id):
+        return is_oidc_user(model.User.get(user_id))
+
+    def get_actions(self):
+        return {'user_update': self.user_update}
+
+    @toolkit.chained_action
+    def user_update(self, next_action, context, data_dict):
+        user = model.User.get(data_dict.get('id'))
+        if (
+            user
+            and context.get('user') == user.name
+            and is_oidc_user(user)
+            and any(
+                data_dict.get(field)
+                for field in ('password', 'password1', 'password2', 'password_hash')
+            )
+        ):
+            raise toolkit.NotAuthorized(
+                _('OIDC-managed users cannot change their CKAN password.')
+            )
+
+        return next_action(context, data_dict)
 
     def get_blueprint(self):
         """Register OIDC blueprint for authentication endpoints."""
