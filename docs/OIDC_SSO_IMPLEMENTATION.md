@@ -184,6 +184,12 @@ When a user logs in via OIDC:
 6. **Set sysadmin status** based on group membership
 7. **Log user into CKAN** with proper session management
 
+OIDC-managed users cannot change their CKAN password from the profile page.
+The password fields are hidden, and CKAN rejects password updates submitted
+directly for the signed-in OIDC user. This does not affect local-login users or
+sysadmins changing another user's password. Existing users are marked as
+OIDC-managed the next time they successfully sign in through OIDC.
+
 ### Group/Organization Mapping
 
 Users' Keycloak groups are mapped to CKAN organizations:

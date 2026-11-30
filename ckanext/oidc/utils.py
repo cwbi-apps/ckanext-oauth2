@@ -38,6 +38,13 @@ def is_oidc_enabled() -> bool:
     return toolkit.asbool(get_oidc_config('enabled', False))
 
 
+def is_oidc_user(user: Any) -> bool:
+    """Return whether a CKAN user is managed by this OIDC extension."""
+    plugin_extras = getattr(user, 'plugin_extras', None) or {}
+    marker = plugin_extras.get('ckanext_oidc')
+    return isinstance(marker, dict) and marker.get('managed') is True
+
+
 def get_keycloak_base_url() -> Optional[str]:
     """Build the complete Keycloak OIDC base URL."""
     provider_url = get_oidc_config('provider_url')
