@@ -1,0 +1,7 @@
+{% ckan_extends %}
+
+{% block change_password %}
+  {% if not h.oidc_is_user(data.id) %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}

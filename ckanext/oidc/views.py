@@ -15,6 +15,7 @@ from ..oidc.utils import (
     verify_state_token,
     get_post_login_url,
     get_oidc_config,
+    add_root_path,
 )
 from ..oidc.authenticator import OIDCAuthenticator
 
@@ -133,6 +134,7 @@ def callback():
         h.flash_success(_('Successfully logged in via SSO'))
 
         redirect_target = came_from if came_from and came_from.startswith('/') else '/'
+        redirect_target = add_root_path(redirect_target)
         log.info("Redirecting user %s to: %s", user.name, redirect_target)
 
         return h.redirect_to(redirect_target)

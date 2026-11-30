@@ -3,9 +3,10 @@
 import os
 import logging
 from typing import Optional, Any, Dict
-from urllib.parse import urljoin
+from urllib.parse import urlsplit, urlunsplit
 
 from ckan.common import config
+from flask import has_request_context, request
 import ckan.plugins.toolkit as toolkit
 
 log = logging.getLogger(__name__)
@@ -36,6 +37,92 @@ def get_oidc_config(key: str, default: Any = None) -> Any:
 def is_oidc_enabled() -> bool:
     """Check if OIDC authentication is enabled."""
     return toolkit.asbool(get_oidc_config('enabled', False))
+
+
+def is_oidc_user(user: Any) -> bool:
+    """Return whether a CKAN user is managed by this OIDC extension."""
+    plugin_extras = getattr(user, 'plugin_extras', None) or {}
+    marker = plugin_extras.get('ckanext_oidc')
+    return isinstance(marker, dict) and marker.get('managed') is True
+
+
+def _get_request_language() -> str:
+    if has_request_context():
+        language = request.environ.get('CKAN_LANG')
+        if language:
+            return language
+    return config.get('ckan.locale_default') or 'en'
+
+
+def _get_root_path_template() -> list[str]:
+    root_path = str(config.get('ckan.root_path', '') or '').strip()
+    return [segment for segment in root_path.split('/') if segment]
+
+
+def get_root_path() -> str:
+    """Resolve the public CKAN path prefix configured for OIDC redirects."""
+    segments = _get_root_path_template()
+    if not segments:
+        return ''
+
+    segments = [
+        _get_request_language() if segment == '{{LANG}}' else segment
+        for segment in segments
+    ]
+    return '/' + '/'.join(segments) if segments else ''
+
+
+def _add_path_prefix(
+    url: str, root_path: str, strip_language: Optional[str] = None
+) -> str:
+    if not root_path and not strip_language:
+        return url
+
+    parts = urlsplit(url)
+    if parts.path and not parts.path.startswith('/'):
+        return url
+
+    root_segments = [segment for segment in root_path.split('/') if segment]
+    path = parts.path or '/'
+    path_segments = [segment for segment in path.split('/') if segment]
+    if path_segments[:len(root_segments)] == root_segments:
+        remaining_segments = path_segments[len(root_segments):]
+        if not strip_language or remaining_segments[:1] != [strip_language]:
+            return url
+        path_segments = root_segments + remaining_segments[1:]
+    else:
+        if (
+            strip_language
+            and root_segments
+            and root_segments[-1] == strip_language
+            and path_segments[:1] == [strip_language]
+        ):
+            path_segments = path_segments[1:]
+
+        shared_segments = 0
+        while (
+            shared_segments < min(len(root_segments), len(path_segments))
+            and root_segments[shared_segments] == path_segments[shared_segments]
+        ):
+            shared_segments += 1
+        path_segments = root_segments + path_segments[shared_segments:]
+
+    rooted_path = '/' + '/'.join(path_segments)
+    if path.endswith('/') and not rooted_path.endswith('/'):
+        rooted_path += '/'
+
+    return urlunsplit((
+        parts.scheme,
+        parts.netloc,
+        rooted_path,
+        parts.query,
+        parts.fragment,
+    ))
+
+
+def add_root_path(url: str) -> str:
+    """Add the configured public path prefix to a URL without duplicating it."""
+    return _add_path_prefix(url, get_root_path())
 
 
 def get_keycloak_base_url() -> Optional[str]:
@@ -80,11 +167,30 @@ def get_redirect_uri(came_from: Optional[str] = None) -> str:
         The redirect URI for OIDC callback
     """
     redirect_uri = get_oidc_config('redirect_uri')
+    root_path_template = _get_root_path_template()
+    has_language_segment = '{{LANG}}' in root_path_template
+    callback_root_segments = [
+        segment for segment in root_path_template if segment != '{{LANG}}'
+    ]
+    callback_root_path = (
+        '/' + '/'.join(callback_root_segments)
+        if callback_root_segments else ''
+    )
+    callback_language = (
+        _get_request_language() if has_language_segment else None
+    )
+
     if redirect_uri:
-        return redirect_uri
+        redirect_uri = redirect_uri.replace('{{LANG}}', '')
+        return _add_path_prefix(
+            redirect_uri, callback_root_path, callback_language
+        )
 
     site_url = config.get('ckan.site_url', '').rstrip('/')
-    return f"{site_url}/oidc/callback"
+    return (
+        f"{_add_path_prefix(site_url, callback_root_path, callback_language).rstrip('/')}"
+        "/oidc/callback"
+    )
 
 
 def validate_oidc_config() -> tuple[bool, list[str]]:

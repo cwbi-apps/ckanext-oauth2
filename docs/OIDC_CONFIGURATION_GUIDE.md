@@ -163,6 +163,18 @@ Make sure your CKAN site URL is correctly configured:
 CKAN_SITE_URL=https://your-ckan-domain.com
 ```
 
+For deployments served from a subpath, set `ckan.root_path` in the CKAN
+configuration file to the public prefix, such as `/catalog/{{LANG}}`. The OIDC
+extension uses the prefix for the provider callback URL and post-login
+redirect. It omits the `{{LANG}}` segment from the provider callback URL
+(`/catalog/oidc/callback`) and resolves it to the current CKAN language for the
+post-login redirect (for example, `/catalog/fr/`). Existing prefixes are not
+added again.
+
+```ini
+ckan.root_path = /catalog/{{LANG}}
+```
+
 ## Step 4: Testing the Configuration
 
 ### 4.1 Restart Services
