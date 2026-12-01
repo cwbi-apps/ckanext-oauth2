@@ -3,7 +3,7 @@
 import os
 import logging
 from typing import Optional, Any, Dict
-from urllib.parse import urljoin
+from urllib.parse import urlsplit, urlunsplit
 
 from ckan.common import config
 import ckan.plugins.toolkit as toolkit
@@ -76,6 +76,45 @@ def get_oidc_endpoints() -> Dict[str, str]:
     }
 
 
+def get_site_url() -> str:
+    """Return CKAN's public base URL, including its configured mount path."""
+    site_url = os.environ.get('CKAN_SITE_URL') or config.get('ckan.site_url')
+    if not site_url:
+        raise ValueError("CKAN_SITE_URL (ckan.site_url) must be configured")
+
+    parsed_url = urlsplit(site_url.strip())
+    if (
+        parsed_url.scheme not in ('http', 'https')
+        or not parsed_url.netloc
+        or parsed_url.query
+        or parsed_url.fragment
+    ):
+        raise ValueError("CKAN_SITE_URL must be an absolute HTTP or HTTPS URL")
+
+    root_path = os.environ.get('CKAN__ROOT_PATH')
+    if root_path is None:
+        root_path = config.get('root_path', '')
+    root_path = (root_path or '').strip()
+    parsed_root_path = urlsplit(root_path)
+    if (
+        parsed_root_path.scheme
+        or parsed_root_path.netloc
+        or parsed_root_path.query
+        or parsed_root_path.fragment
+    ):
+        raise ValueError("CKAN__ROOT_PATH must be a URL path")
+    if '{{' in root_path or '}}' in root_path:
+        raise ValueError("CKAN__ROOT_PATH must not contain unresolved template placeholders")
+
+    root_parts = [part for part in parsed_root_path.path.split('/') if part]
+    site_parts = [part for part in parsed_url.path.split('/') if part]
+    if root_parts and site_parts[-len(root_parts):] != root_parts:
+        site_parts.extend(root_parts)
+
+    path = '/' + '/'.join(site_parts) if site_parts else ''
+    return urlunsplit((parsed_url.scheme, parsed_url.netloc, path, '', '')).rstrip('/')
+
+
 def get_redirect_uri(came_from: Optional[str] = None) -> str:
     """
     Get the OIDC redirect URI.
@@ -90,7 +129,7 @@ def get_redirect_uri(came_from: Optional[str] = None) -> str:
     if redirect_uri:
         return redirect_uri
 
-    return toolkit.url_for('oidc.callback', _external=True)
+    return f"{get_site_url()}/oidc/callback"
 
 
 def validate_oidc_config() -> tuple[bool, list[str]]:
