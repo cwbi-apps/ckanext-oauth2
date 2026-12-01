@@ -73,6 +73,9 @@ Minimal configuration for Keycloak:
 # Enable OIDC
 CKAN__CKANEXT__OIDC__ENABLED=true
 
+# CKAN is served under /catalog
+CKAN__ROOT_PATH=/catalog
+
 # Keycloak server
 CKAN__CKANEXT__OIDC__PROVIDER_URL=https://keycloak.example.com
 CKAN__CKANEXT__OIDC__REALM=master
@@ -106,6 +109,7 @@ Configure OIDC by setting environment variables. The pattern is: `CKAN__CKANEXT_
 
 | Environment Variable | Description | Example |
 |---------------------|-------------|---------|
+| `CKAN__ROOT_PATH` | CKAN root path when served from a subpath | `/catalog` |
 | `CKAN__CKANEXT__OIDC__ENABLED` | Enable OIDC authentication | `true` |
 | `CKAN__CKANEXT__OIDC__PROVIDER_URL` | Keycloak server base URL | `https://keycloak.example.com` |
 | `CKAN__CKANEXT__OIDC__REALM` | Keycloak realm name | `master` |

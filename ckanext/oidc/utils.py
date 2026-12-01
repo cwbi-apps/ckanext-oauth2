@@ -90,8 +90,7 @@ def get_redirect_uri(came_from: Optional[str] = None) -> str:
     if redirect_uri:
         return redirect_uri
 
-    site_url = config.get('ckan.site_url', '').rstrip('/')
-    return f"{site_url}/oidc/callback"
+    return toolkit.url_for('oidc.callback', _external=True)
 
 
 def validate_oidc_config() -> tuple[bool, list[str]]:
