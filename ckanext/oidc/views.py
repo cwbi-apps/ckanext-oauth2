@@ -31,7 +31,10 @@ def login():
         return h.redirect_to('user.login')
 
     try:
-        came_from = request.args.get('came_from', '/')
+        home_url = h.url_for('home.index')
+        came_from = request.args.get('came_from') or home_url
+        if came_from == '/':
+            came_from = home_url
 
         client = OIDCClient()
 
@@ -71,7 +74,7 @@ def callback():
         h.flash_error(_('Authentication failed: Invalid state'))
         return h.redirect_to('user.login')
 
-    came_from = '/'
+    came_from = h.url_for('home.index')
     if '|' in state:
         _state_prefix, came_from = state.split('|', 1)
 

@@ -1,6 +1,10 @@
 {# OIDC/SSO Login Button Component #}
 
-{% set came_from = request.args.get('came_from', '/') %}
+{% set home_url = h.url_for('home.index') %}
+{% set came_from = request.args.get('came_from') or home_url %}
+{% if came_from == '/' %}
+  {% set came_from = home_url %}
+{% endif %}
 
 <div class="sso-login-container mt-3 mb-3">
   <a href="{{ h.url_for('oidc.login', came_from=came_from) }}"
