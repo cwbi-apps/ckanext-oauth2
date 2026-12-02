@@ -88,11 +88,19 @@ def callback():
         else:
             id_token_claims = client.get_user_info(tokens['access_token'])
 
+        access_token_claims = None
+        if get_oidc_config('sysadmin_roles'):
+            access_token = tokens.get('access_token')
+            if not access_token:
+                raise ValueError("Access token required when sysadmin roles are configured")
+            access_token_claims = client.decode_access_token(access_token)
+
         authenticator = OIDCAuthenticator()
 
         user = authenticator.provision_user(
             claims=id_token_claims,
-            access_token=tokens.get('access_token')
+            access_token=tokens.get('access_token'),
+            access_token_claims=access_token_claims,
         )
 
         if not user:

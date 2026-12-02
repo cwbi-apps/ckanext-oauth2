@@ -61,6 +61,9 @@ This guide provides step-by-step instructions for configuring OIDC SSO authentic
      - `openid` (required)
      - `profile` (recommended)
      - `email` (recommended)
+     - `roles` (required when using Keycloak client roles for CKAN sysadmin access)
+   - Assign the Keycloak `roles` client scope to the client and ensure its role
+     mapper adds `resource_access[CLIENT_ID].roles` to the access token.
 
 2. **Custom Group Mapper** (if using group-based authorization)
    - Go to "Mappers" tab → "Create"
@@ -89,7 +92,7 @@ CKAN__CKANEXT__OIDC__CLIENT_ID=ckan
 CKAN__CKANEXT__OIDC__CLIENT_SECRET=your_client_secret_here
 
 # OIDC scopes
-CKAN__CKANEXT__OIDC__SCOPE=openid profile email
+CKAN__CKANEXT__OIDC__SCOPE=openid profile email roles
 
 # SSL verification (set to false for development environments)
 CKAN__CKANEXT__OIDC__VERIFY_SSL=false
@@ -102,6 +105,8 @@ CKAN__CKANEXT__OIDC__GROUPS_CLAIM=datalake_roles
 
 # Authorization settings
 CKAN__CKANEXT__OIDC__SYSADMIN_GROUPS=DevOps/SRE Admin
+# Optional: client roles that grant sysadmin; can be used alongside SYSADMIN_GROUPS
+CKAN__CKANEXT__OIDC__SYSADMIN_ROLES=ckan-admin
 CKAN__CKANEXT__OIDC__DEFAULT_ORGANIZATION=
 CKAN__CKANEXT__OIDC__AUTO_PROVISION_USERS=true
 CKAN__CKANEXT__OIDC__AUTO_CREATE_ORGANIZATIONS=false
@@ -133,6 +138,12 @@ CKAN__CKANEXT__OIDC__POST_LOGOUT_REDIRECT_URI=
 | `USERNAME_CLAIM` | Token claim for username | `email` or `preferred_username` |
 | `GROUPS_CLAIM` | Token claim for user groups | `datalake_roles` |
 | `SYSADMIN_GROUPS` | Groups that grant admin rights | `DevOps/SRE Admin,Admins` |
+| `SYSADMIN_ROLES` | Keycloak client roles that grant admin rights; read from `resource_access[CLIENT_ID].roles` in the access token | `ckan-admin` |
+
+`SYSADMIN_GROUPS` and `SYSADMIN_ROLES` are independent allowlists: a matching
+group, role, or both grant CKAN sysadmin privileges. Client roles are read only
+for the configured `CLIENT_ID`; requesting the `roles` scope and configuring
+the Keycloak mapper to add roles to the access token are both required.
 
 #### Logout Configuration (Security Enhancement)
 

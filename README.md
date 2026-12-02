@@ -117,7 +117,7 @@ Configure OIDC by setting environment variables. The pattern is: `CKAN__CKANEXT_
 | `CKAN__CKANEXT__OIDC__REALM` | Keycloak realm name | `master` |
 | `CKAN__CKANEXT__OIDC__CLIENT_ID` | OIDC client ID | `ckan` |
 | `CKAN__CKANEXT__OIDC__CLIENT_SECRET` | OIDC client secret | `your-secret` |
-| `CKAN__CKANEXT__OIDC__SCOPE` | OIDC scopes | `openid profile email` |
+| `CKAN__CKANEXT__OIDC__SCOPE` | OIDC scopes; add `roles` to receive Keycloak client roles in the access token | `openid profile email` |
 
 ### User Attribute Mapping
 
@@ -134,9 +134,15 @@ Configure OIDC by setting environment variables. The pattern is: `CKAN__CKANEXT_
 |---------------------|-------------|---------|
 | `CKAN__CKANEXT__OIDC__AUTO_PROVISION_USERS` | Auto-create users on first login | `true` |
 | `CKAN__CKANEXT__OIDC__SYSADMIN_GROUPS` | Groups that grant sysadmin privileges (comma-separated) | ` ` |
+| `CKAN__CKANEXT__OIDC__SYSADMIN_ROLES` | Keycloak client roles that grant sysadmin privileges (comma-separated; read from `resource_access[CLIENT_ID].roles` in the access token) | ` ` |
 | `CKAN__CKANEXT__OIDC__DEFAULT_ORGANIZATION` | Default organization for new users | ` ` |
 | `CKAN__CKANEXT__OIDC__AUTO_CREATE_ORGANIZATIONS` | Auto-create organizations from OIDC groups | `false` |
 | `CKAN__CKANEXT__OIDC__ALLOW_LOCAL_LOGIN` | Allow local username/password login | `true` |
+
+Sysadmin access can be granted by matching either `SYSADMIN_GROUPS` or
+`SYSADMIN_ROLES`, or both. To use client roles, request the `roles` scope and
+assign Keycloak's `roles` client scope to the OIDC client so its roles mapper
+adds `resource_access[CLIENT_ID].roles` to the access token.
 
 ### Logout Configuration
 

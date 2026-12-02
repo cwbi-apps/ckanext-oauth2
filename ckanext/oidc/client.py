@@ -184,6 +184,32 @@ class OIDCClient:
             log.error("Failed to decode ID token: %s", e)
             raise
 
+    def decode_access_token(self, access_token: str) -> Dict[str, Any]:
+        """Decode and validate a Keycloak access token."""
+        try:
+            jwks = jwk.KeySet.import_key_set(self._get_jwks())
+            claims = jwt.decode(access_token, jwks).claims
+            jwt.JWTClaimsRegistry().validate(claims)
+
+            required_claims = ['iss', 'sub', 'exp', 'iat', 'azp']
+            for claim in required_claims:
+                if claim not in claims:
+                    raise ValueError(f"Missing required claim: {claim}")
+
+            expected_issuer = self.endpoints.get('issuer')
+            if claims['iss'] != expected_issuer:
+                raise ValueError(f"Invalid issuer: {claims['iss']}")
+
+            if claims['azp'] != self.client_id:
+                raise ValueError(f"Invalid authorized party: {claims['azp']}")
+
+            log.debug("Successfully validated access token for sub: %s", claims['sub'])
+            return claims
+
+        except JoseError as e:
+            log.error("Failed to decode access token: %s", e)
+            raise
+
     def decode_logout_token(self, logout_token: str) -> Dict[str, Any]:
         """
         Decode and validate logout token for backchannel logout.

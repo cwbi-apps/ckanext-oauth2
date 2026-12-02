@@ -24,20 +24,35 @@ class OIDCAuthenticator:
         self.email_claim = get_oidc_config('email_claim', 'email')
         self.fullname_claim = get_oidc_config('fullname_claim', 'name')
         self.groups_claim = get_oidc_config('groups_claim', 'groups')
-        self.sysadmin_groups = get_oidc_config('sysadmin_groups', '').split(',')
+        self.sysadmin_groups = [
+            group.strip()
+            for group in get_oidc_config('sysadmin_groups', '').split(',')
+            if group.strip()
+        ]
+        self.sysadmin_roles = [
+            role.strip()
+            for role in get_oidc_config('sysadmin_roles', '').split(',')
+            if role.strip()
+        ]
         self.default_organization = get_oidc_config('default_organization')
         # Default to False for security - require explicit enabling
         self.auto_provision_users = toolkit.asbool(
             get_oidc_config('auto_provision_users', False)
         )
 
-    def provision_user(self, claims: Dict[str, Any], access_token: Optional[str] = None) -> Optional[model.User]:
+    def provision_user(
+        self,
+        claims: Dict[str, Any],
+        access_token: Optional[str] = None,
+        access_token_claims: Optional[Dict[str, Any]] = None,
+    ) -> Optional[model.User]:
         """
         Provision or update a user based on OIDC claims.
 
         Args:
             claims: ID token claims or userinfo response
             access_token: Optional access token for additional API calls
+            access_token_claims: Validated claims from the access token
 
         Returns:
             User object or None if provisioning failed
@@ -48,6 +63,7 @@ class OIDCAuthenticator:
         email = claims.get(self.email_claim, '')
         fullname = claims.get(self.fullname_claim, '')
         groups = claims.get(self.groups_claim, [])
+        client_roles = self._get_client_roles(access_token_claims or {})
 
         if not username:
             log.error("No username found in OIDC claims")
@@ -66,9 +82,28 @@ class OIDCAuthenticator:
         if user:
             self._mark_oidc_user(user)
             self._process_group_memberships(user, groups)
-            self._update_sysadmin_status(user, groups)
+            self._update_sysadmin_status(user, groups, client_roles)
 
         return user
+
+    def _get_client_roles(self, access_token_claims: Dict[str, Any]) -> List[str]:
+        """Get this Keycloak client’s roles from the validated access token."""
+        resource_access = access_token_claims.get('resource_access', {})
+        if not isinstance(resource_access, dict):
+            log.warning("Invalid resource_access claim in OIDC access token")
+            return []
+
+        client_access = resource_access.get(get_oidc_config('client_id'), {})
+        if not isinstance(client_access, dict):
+            log.warning("Invalid client role claim in OIDC access token")
+            return []
+
+        roles = client_access.get('roles', [])
+        if not isinstance(roles, list) or not all(isinstance(role, str) for role in roles):
+            log.warning("Invalid client roles claim in OIDC access token")
+            return []
+
+        return roles
 
     def _mark_oidc_user(self, user: model.User) -> None:
         """Persist the OIDC-managed marker without replacing other plugin data."""
@@ -308,20 +343,27 @@ class OIDCAuthenticator:
             log.exception("Unexpected error processing group memberships for user %s", user.name)
             raise
 
-    def _update_sysadmin_status(self, user: model.User, groups: List[str]) -> None:
+    def _update_sysadmin_status(
+        self,
+        user: model.User,
+        groups: List[str],
+        roles: Optional[List[str]] = None,
+    ) -> None:
         """
-        Update user's sysadmin status based on OIDC groups.
+        Update user's sysadmin status based on OIDC groups or client roles.
 
         Args:
             user: User object
             groups: List of group names from OIDC
+            roles: List of client roles from the access token
         """
-        if not self.sysadmin_groups:
+        if not self.sysadmin_groups and not self.sysadmin_roles:
             return
 
         try:
-            should_be_sysadmin = any(
-                group in self.sysadmin_groups for group in groups
+            should_be_sysadmin = (
+                any(group in self.sysadmin_groups for group in groups)
+                or any(role in self.sysadmin_roles for role in (roles or []))
             )
 
             if should_be_sysadmin and not user.sysadmin:
