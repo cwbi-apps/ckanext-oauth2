@@ -1,0 +1,22 @@
+{% extends "page.html" %}
+
+{% block subtitle %}{{ _('Access request required') }}{% endblock %}
+
+{% block primary %}
+  <article class="module">
+    <div class="module-content">
+      <h1>{{ _('Please request access') }}</h1>
+      <p>{{ _('You are signed in to the CWBI Data Catalog, but need access rights and permissions to use its modules.') }}</p>
+      {% if invite_email %}
+        <p>{{ _('Please email') }}
+          <a href="mailto:{{ invite_email }}">{{ invite_email }}</a>
+          {{ _('to request access.') }}
+        </p>
+      {% else %}
+        <p>{{ _('The access-request contact has not been configured. Please contact the Data Catalog administrator.') }}</p>
+      {% endif %}
+    </div>
+  </article>
+{% endblock %}
+
+{% block secondary %}{% endblock %}

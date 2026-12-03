@@ -83,6 +83,7 @@ CKAN__CKANEXT__OIDC__PROVIDER_URL=https://keycloak.example.com
 CKAN__CKANEXT__OIDC__REALM=master
 CKAN__CKANEXT__OIDC__CLIENT_ID=ckan
 CKAN__CKANEXT__OIDC__CLIENT_SECRET=your-secret-here
+CKAN__CKANEXT__OIDC__INVITE_EMAIL=access@example.com
 
 # Basic settings
 CKAN__CKANEXT__OIDC__SCOPE=openid profile email
@@ -103,19 +104,13 @@ After configuration:
 3. Click the button to authenticate via Keycloak
 4. User will be auto-created on first login
 
-### OIDC User Invitations
+### New OIDC Users and Access Requests
 
-When OIDC is enabled, CKAN group invitations use an SSO-specific email for the
-CWBI Data Catalog. Invitees are directed to sign in through SSO instead of
-resetting a CKAN password. The email describes the membership destination as a
-module.
-
-Invite the email address that matches the user's configured OIDC email claim
-(`CKAN__CKANEXT__OIDC__EMAIL_CLAIM`, which defaults to `email`). On first SSO
-sign-in, the extension matches the invitation's CKAN account by email and
-keeps its module membership.
-When OIDC is disabled, CKAN's normal password-reset invitation email is
-preserved.
+The extension blocks CKAN's `user_invite` action. New users create their
+accounts by signing in through SSO. After their first successful login, they
+are shown an access-request page with the contact configured by
+`CKAN__CKANEXT__OIDC__INVITE_EMAIL`. Existing users continue to their requested
+destination, and OIDC group/module membership synchronization remains enabled.
 
 ## Configuration
 
@@ -132,6 +127,7 @@ Configure OIDC by setting environment variables. The pattern is: `CKAN__CKANEXT_
 | `CKAN__CKANEXT__OIDC__REALM` | Keycloak realm name | `master` |
 | `CKAN__CKANEXT__OIDC__CLIENT_ID` | OIDC client ID | `ckan` |
 | `CKAN__CKANEXT__OIDC__CLIENT_SECRET` | OIDC client secret | `your-secret` |
+| `CKAN__CKANEXT__OIDC__INVITE_EMAIL` | Email address for access requests from new users | `access@example.com` |
 | `CKAN__CKANEXT__OIDC__SCOPE` | OIDC scopes; add `roles` to receive Keycloak client roles in the access token | `openid profile email` |
 
 ### User Attribute Mapping

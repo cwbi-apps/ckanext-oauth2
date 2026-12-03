@@ -146,7 +146,8 @@ def validate_oidc_config() -> tuple[bool, list[str]]:
         'provider_url',
         'realm',
         'client_id',
-        'client_secret'
+        'client_secret',
+        'invite_email',
     ]
 
     missing_configs = []

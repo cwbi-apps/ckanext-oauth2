@@ -57,7 +57,17 @@ class OidcPlugin(plugins.SingletonPlugin):
         return is_oidc_user(model.User.get(user_id))
 
     def get_actions(self):
-        return {'user_update': self.user_update}
+        return {
+            'user_update': self.user_update,
+            'user_invite': self.user_invite,
+        }
+
+    @toolkit.chained_action
+    def user_invite(self, next_action, context, data_dict):
+        raise toolkit.NotAuthorized(
+            _('User invitations are disabled. New users must sign in with SSO '
+              'and request access.')
+        )
 
     @toolkit.chained_action
     def user_update(self, next_action, context, data_dict):

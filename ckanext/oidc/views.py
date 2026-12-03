@@ -6,6 +6,7 @@ from flask import Blueprint, redirect, request, session as flask_session, make_r
 import ckan.plugins.toolkit as toolkit
 import ckan.model as model
 import ckan.lib.helpers as h
+from ckan.lib.base import render
 from ckan.common import _, g
 
 from ..oidc.client import OIDCClient
@@ -97,7 +98,7 @@ def callback():
 
         authenticator = OIDCAuthenticator()
 
-        user = authenticator.provision_user(
+        user, is_new_user = authenticator.provision_user(
             claims=id_token_claims,
             access_token=tokens.get('access_token'),
             access_token_claims=access_token_claims,
@@ -143,6 +144,10 @@ def callback():
 
         h.flash_success(_('Successfully logged in via SSO'))
 
+        if is_new_user:
+            log.info("Redirecting new OIDC user %s to access request page", user.name)
+            return h.redirect_to('oidc.access_request')
+
         redirect_target = came_from if came_from and came_from.startswith('/') else '/'
         log.info("Redirecting user %s to: %s", user.name, redirect_target)
 
@@ -152,6 +157,22 @@ def callback():
         log.error("Failed to complete OIDC authentication: %s", e)
         h.flash_error(_('Authentication failed. Please try again.'))
         return h.redirect_to('user.login')
+
+
+@oidc.route('/oidc/access-request')
+def access_request():
+    """Show newly provisioned users how to request application access."""
+    if not g.user:
+        return h.redirect_to('user.login')
+
+    invite_email = get_oidc_config('invite_email')
+    if not invite_email:
+        log.error("OIDC invite email is not configured")
+
+    return render(
+        'oidc/access_request.html',
+        extra_vars={'invite_email': invite_email},
+    )
 
 
 @oidc.route('/oidc/logout')

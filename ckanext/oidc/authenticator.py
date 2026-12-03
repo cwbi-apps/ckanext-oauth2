@@ -2,7 +2,7 @@
 
 import logging
 import secrets
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Tuple
 import hashlib
 import re
 
@@ -45,7 +45,7 @@ class OIDCAuthenticator:
         claims: Dict[str, Any],
         access_token: Optional[str] = None,
         access_token_claims: Optional[Dict[str, Any]] = None,
-    ) -> Optional[model.User]:
+    ) -> Tuple[Optional[model.User], bool]:
         """
         Provision or update a user based on OIDC claims.
 
@@ -55,7 +55,8 @@ class OIDCAuthenticator:
             access_token_claims: Validated claims from the access token
 
         Returns:
-            User object or None if provisioning failed
+            A tuple of the user object (or None if provisioning failed) and
+            whether this call created the user
         """
         log.debug("Received OIDC claims: %s", claims)
         log.debug("Using username_claim: %s", self.username_claim)
@@ -67,24 +68,26 @@ class OIDCAuthenticator:
 
         if not username:
             log.error("No username found in OIDC claims")
-            return None
+            return None, False
 
         user = self._get_user(username, email)
+        user_was_created = False
 
         if user:
             user = self._update_user(user, email, fullname, groups)
         elif self.auto_provision_users:
             user = self._create_user(username, email, fullname, groups)
+            user_was_created = user is not None
         else:
             log.warning("User %s not found and auto-provisioning is disabled", username)
-            return None
+            return None, False
 
         if user:
             self._mark_oidc_user(user)
             self._process_group_memberships(user, groups)
             self._update_sysadmin_status(user, groups, client_roles)
 
-        return user
+        return user, user_was_created
 
     def _get_client_roles(self, access_token_claims: Dict[str, Any]) -> List[str]:
         """Get this Keycloak client’s roles from the validated access token."""
