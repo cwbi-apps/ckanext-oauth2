@@ -1,0 +1,43 @@
+{% if h.oidc_is_enabled() %}
+{% set sso_login_url = h.url_for('oidc.login', _external=True) %}
+{% trans notrimmed -%}
+Dear {{ user_name }},
+
+You have been invited to CWBI Data Catalog.
+
+An account has already been created for you with the username {{ user_name }}.
+
+You have been added to the module {{ group_title }} with the following role: {{ role_name }}.
+
+CWBI Data Catalog uses single sign-on (SSO). To accept this invitation, sign in with your SSO account at:
+
+   {{ sso_login_url }}
+
+Please sign in using the email address this invitation was sent to. Your module access will be available after you sign in.
+
+Have a nice day.
+
+--
+Message sent by CWBI Data Catalog ({{ site_url }})
+{%- endtrans %}
+{% else %}
+{% trans notrimmed -%}
+Dear {{ user_name }},
+
+You have been invited to {{ site_title }}.
+
+A user has already been created for you with the username {{ user_name }}. You can change it later.
+
+You have been added to the {{ group_type }} {{ group_title }} with the following role: {{ role_name }}.
+
+To accept this invite, please reset your password at:
+
+   {{ reset_link }}
+
+
+Have a nice day.
+
+--
+Message sent by {{ site_title }} ({{ site_url }})
+{%- endtrans %}
+{% endif %}

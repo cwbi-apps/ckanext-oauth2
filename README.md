@@ -1,6 +1,7 @@
 # ckanext-oidc
 
 CKAN extension for OpenID Connect (OIDC) authentication with Keycloak integration.
+Direct Clone of https://github.com/promptlylabs/ckanext-oidc with some modifications
 
 ## Features
 
@@ -101,6 +102,20 @@ After configuration:
 2. Visit `/user/login` - you should see "Login with SSO" button
 3. Click the button to authenticate via Keycloak
 4. User will be auto-created on first login
+
+### OIDC User Invitations
+
+When OIDC is enabled, CKAN group invitations use an SSO-specific email for the
+CWBI Data Catalog. Invitees are directed to sign in through SSO instead of
+resetting a CKAN password. The email describes the membership destination as a
+module.
+
+Invite the email address that matches the user's configured OIDC email claim
+(`CKAN__CKANEXT__OIDC__EMAIL_CLAIM`, which defaults to `email`). On first SSO
+sign-in, the extension matches the invitation's CKAN account by email and
+keeps its module membership.
+When OIDC is disabled, CKAN's normal password-reset invitation email is
+preserved.
 
 ## Configuration
 

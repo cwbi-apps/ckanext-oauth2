@@ -1,0 +1,5 @@
+{% if h.oidc_is_enabled() %}
+{% trans %}Invitation to CWBI Data Catalog{% endtrans %}
+{% else %}
+{% trans %}Invite for {{ site_title }}{% endtrans %}
+{% endif %}
