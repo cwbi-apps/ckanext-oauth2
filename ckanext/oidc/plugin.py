@@ -73,6 +73,17 @@ class OidcPlugin(plugins.SingletonPlugin):
     def user_update(self, next_action, context, data_dict):
         user = model.User.get(data_dict.get('id'))
         if (
+            not toolkit.asbool(get_oidc_config('allow_local_login', True))
+            and any(
+                data_dict.get(field)
+                for field in ('password', 'password1', 'password2', 'password_hash')
+            )
+        ):
+            raise toolkit.NotAuthorized(
+                _('CKAN password updates are disabled while local login is disabled.')
+            )
+
+        if (
             user
             and context.get('user') == user.name
             and is_oidc_user(user)

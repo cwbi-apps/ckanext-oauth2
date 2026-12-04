@@ -186,9 +186,11 @@ When a user logs in via OIDC:
 
 OIDC-managed users cannot change their CKAN password from the profile page.
 The password fields are hidden, and CKAN rejects password updates submitted
-directly for the signed-in OIDC user. This does not affect local-login users or
-sysadmins changing another user's password. Existing users are marked as
-OIDC-managed the next time they successfully sign in through OIDC.
+directly for the signed-in OIDC user. When `allow_local_login` is disabled,
+password fields are also hidden for sysadmins and CKAN rejects password updates
+submitted through CKAN, including sysadmin edits and password-reset forms.
+Existing users are marked as OIDC-managed the next time they successfully sign
+in through OIDC.
 
 ### Group/Organization Mapping
 

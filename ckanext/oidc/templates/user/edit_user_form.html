@@ -1,7 +1,19 @@
 {% ckan_extends %}
 
 {% block change_password %}
-  {% if not h.oidc_is_user(data.id) %}
+  {% if h.oidc_allow_local_login() and not h.oidc_is_user(data.id) %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block sysadmin_password %}
+  {% if h.oidc_allow_local_login() %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block sysadmin_old_password %}
+  {% if h.oidc_allow_local_login() %}
     {{ super() }}
   {% endif %}
 {% endblock %}
