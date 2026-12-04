@@ -1,0 +1,121 @@
+services:
+  ckan:
+    platform: linux/amd64
+    build:
+      context: ..
+      dockerfile: tests/Dockerfile.ckan
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      solr:
+        condition: service_healthy
+    environment:
+      # Keep site_url pathless; root_path already adds /catalog to route URLs.
+      CKAN_SITE_URL: https://dev2.crrel.mil
+      CKAN__ROOT_PATH: /catalog
+      CKAN__AUTH__ROUTE_AFTER_LOGIN: dashboard.datasets
+      CKAN__CKANEXT__OIDC__ENABLED: ${CKAN__CKANEXT__OIDC__ENABLED:-true}
+      CKAN__CKANEXT__OIDC__PROVIDER_URL: ${CKAN__CKANEXT__OIDC__PROVIDER_URL:-https://dev2.crrel.mil/auth}
+      CKAN__CKANEXT__OIDC__REALM: ${CKAN__CKANEXT__OIDC__REALM:-cwbi}
+      CKAN__CKANEXT__OIDC__CLIENT_ID: ${CKAN__CKANEXT__OIDC__CLIENT_ID:-datacatalog}
+      CKAN__CKANEXT__OIDC__CLIENT_SECRET: ${CKAN__CKANEXT__OIDC__CLIENT_SECRET:-fMjPJV1RycNVaNDuK5VbTZPDoCC0Qp2E}
+      CKAN__CKANEXT__OIDC__INVITE_EMAIL: ${CKAN__CKANEXT__OIDC__INVITE_EMAIL:-access@example.com}
+      CKAN__CKANEXT__OIDC__SCOPE: ${CKAN__CKANEXT__OIDC__SCOPE:-openid profile email roles}
+      CKAN__CKANEXT__OIDC__VERIFY_SSL: ${CKAN__CKANEXT__OIDC__VERIFY_SSL:-false}
+      CKAN__CKANEXT__OIDC__ENABLE_LOGOUT: ${CKAN__CKANEXT__OIDC__ENABLE_LOGOUT:-true}
+      CKAN__CKANEXT__OIDC__LOGOUT_FROM_IDP: ${CKAN__CKANEXT__OIDC__LOGOUT_FROM_IDP:-false}
+      CKAN__CKANEXT__OIDC__ENABLE_BACKCHANNEL_LOGOUT: ${CKAN__CKANEXT__OIDC__ENABLE_BACKCHANNEL_LOGOUT:-false}
+      # CKAN__CKANEXT__OIDC__REDIRECT_URI: https://dev2.crrel.mil/catalog/oidc/callback
+      CKAN__CKANEXT__OIDC__SYSADMIN_GROUPS: ${CKAN__CKANEXT__OIDC__SYSADMIN_GROUPS:-}
+      CKAN__CKANEXT__OIDC__SYSADMIN_ROLES: ${CKAN__CKANEXT__OIDC__SYSADMIN_ROLES:-ROLE_ADMIN}
+      CKAN__CKANEXT__OIDC__DEFAULT_ORGANIZATION: ${CKAN__CKANEXT__OIDC__DEFAULT_ORGANIZATION:-public}
+      CKAN__CKANEXT__OIDC__AUTO_PROVISION_USERS: ${CKAN__CKANEXT__OIDC__AUTO_PROVISION_USERS:-true}
+      CKAN__CKANEXT__OIDC__AUTO_CREATE_ORGANIZATIONS: ${CKAN__CKANEXT__OIDC__AUTO_CREATE_ORGANIZATIONS:-false}
+      CKAN__CKANEXT__OIDC__ALLOW_LOCAL_LOGIN: ${CKAN__CKANEXT__OIDC__ALLOW_LOCAL_LOGIN:-false}
+      CKAN__CKANEXT__OIDC__GROUPS_CLAIM: ${CKAN__CKANEXT__OIDC__GROUPS_CLAIM:-groups}
+      CKAN_SQLALCHEMY_URL: postgresql://ckan@db/ckan
+      CKAN_SOLR_URL: http://solr:8983/solr/ckan
+      CKAN_REDIS_URL: redis://redis:6379/1
+      CKAN_STORAGE_PATH: /var/lib/ckan
+      CKAN_SYSADMIN_NAME: ${CKAN_SYSADMIN_NAME:-ckan_admin}
+      CKAN_SYSADMIN_PASSWORD: ${CKAN_SYSADMIN_PASSWORD:-test1234}
+      CKAN_SYSADMIN_EMAIL: ${CKAN_SYSADMIN_EMAIL:-ckan_admin@example.com}
+      CKAN__PLUGINS: envvars oidc
+    ports:
+      - "127.0.0.1:5000:5000"
+    links:
+      - db
+      - solr
+      - redis
+    volumes:
+      - ..:/srv/app/src_extensions/ckanext-oidc
+      - ckan_storage:/var/lib/ckan
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5000/api/3/action/status_show"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+    networks:
+      - ckannet
+      - dbnet
+      - solrnet
+      - redisnet
+      - dev2-shared
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ckan
+      POSTGRES_USER: ckan
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ckan -d ckan"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - dbnet
+      - ckannet
+
+  solr:
+    platform: linux/amd64
+    image: ckan/ckan-solr:2.12-solr9
+    volumes:
+      - solr_data:/var/solr
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8983/solr/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ckannet
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - redisnet
+
+volumes:
+  ckan_storage:
+  pg_data:
+  solr_data:
+
+networks:
+  ckannet:
+  solrnet:
+    internal: true
+  dbnet:
+    internal: true
+  redisnet:
+    internal: true
+  dev2-shared:
+    name: dev2-shared
+    external: true

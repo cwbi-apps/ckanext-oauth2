@@ -190,6 +190,10 @@ CKAN_REDIS_URL=redis://redis:6379/1
 
 ## Keycloak Configuration
 
+In the local development setup, `dev2-shared` is the Docker Compose network
+running the Keycloak and reverse-proxy instances. CKAN must be connected to this
+network to reach the provider from inside its container.
+
 To enable backchannel logout, configure your Keycloak client:
 
 1. **Access Keycloak Admin Console**: Navigate to your Keycloak instance
