@@ -95,6 +95,7 @@ def get_site_url() -> str:
     if root_path is None:
         root_path = config.get('root_path', '')
     root_path = (root_path or '').strip()
+    root_path = root_path.replace('{{LANG}}', '')
     parsed_root_path = urlsplit(root_path)
     if (
         parsed_root_path.scheme
