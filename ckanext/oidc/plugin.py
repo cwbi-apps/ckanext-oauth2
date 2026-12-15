@@ -29,7 +29,6 @@ class OidcPlugin(plugins.SingletonPlugin):
     def update_config(self, config_):
         toolkit.add_template_directory(config_, "templates")
         toolkit.add_public_directory(config_, "public")
-        toolkit.add_resource("assets", "oidc")
 
         if is_oidc_enabled():
             is_valid, missing_configs = validate_oidc_config()
