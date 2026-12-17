@@ -40,3 +40,9 @@
     {{ super() }}
   {% endif %}
 {% endblock %}
+
+{% block help_forgotten %}
+  {% if not h.oidc_is_enabled() or h.oidc_allow_local_login() %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
